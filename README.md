@@ -80,9 +80,32 @@ We would like results from other POV demos, especially ones from different playe
 
 ## A side note on SourceTV demos
 
-The script is not for SourceTV demos. We did find a separate cause of jitter there, in one demo: a scripted camera that moves once per tick. It holds still between ticks while the player keeps moving, so the player appears to snap backwards. At 480 fps we counted 40 snaps in 40 ticks.
+The script is not for SourceTV demos. We found a separate cause of jitter there, in one demo: a scripted camera that moves once per tick. It holds still between ticks while the player keeps moving, so the player appears to snap backwards. There are two ways around it.
 
-An HLAE camera path works out a new position for every frame. On the same 40 ticks it had 0 snaps, with `cl_interp` at both 0.015 and 0.030.
+### Option 1: keep one frame per tick
+
+TF2 runs at about 66.67 ticks per second. If you capture at 60 fps, the frames drift in and out of step with the camera, and every so often the player snaps. If you keep exactly one frame per tick, every frame catches the camera at the same point in its step.
+
+| Same scripted side camera | Large player jumps between frames |
+|---|---|
+| 60 fps | 12 of 94 |
+| 66.67 fps, one frame per tick | 2 of 104 |
+| 133.33 fps, every frame kept | 130 of 209 |
+| 133.33 fps, every 2nd frame kept | 1–2 of 104 |
+
+We counted a large jump when the player moved 10 pixels or more sideways between frames, measured at 640×360. At 66.67 fps, the last two came down to 0 of 104 when we also smoothed the camera path and filled in its missing positions.
+
+**A multiple of the tick rate is not enough by itself.** You also have to drop the frames in between. In a shorter test at 466.67 fps (7 × the tick rate), the player snapped 40 times in 40 ticks with every frame kept, and 0 times with every 7th frame kept. At 480 fps, which is not a multiple, keeping every 8th frame still left 4 snaps.
+
+- Set `host_framerate 66.666667` before you record. That is the simplest version.
+- For a 60 fps video, play those frames at 60 fps. That runs at 90% speed, so slow the audio to match. Converting to 60 fps at full speed means dropping or blending frames, which can bring uneven motion back.
+- This hides the camera's steps; it does not add new camera positions. For smooth slow motion, use option 2.
+
+We measured this on a side-on tracking shot. We also recorded chase, low, overhead and landing shots at 66.67 fps, but did not measure those separately. We have not tested whether it helps POV demos.
+
+### Option 2: use an HLAE camera path
+
+An HLAE camera path works out a new position for every frame, so it works at any frame rate. On the same 40 ticks at 480 fps it had 0 snaps, against 40 for the scripted camera, with `cl_interp` at both 0.015 and 0.030.
 
 - Use HLAE 2.189 or newer. In its Custom Loader, choose `AfxHookSource.dll` from the `x64` folder and `tf_win64.exe`.
 - Switch to free camera with `spec_autodirector 0; spec_mode 6`, then use `mirv_campath load` and `mirv_campath enabled 1`.
