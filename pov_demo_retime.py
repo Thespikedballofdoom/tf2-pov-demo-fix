@@ -1,17 +1,33 @@
 """pov_demo_retime.py - repair uneven timing in a TF2 POV demo. Writes a new file; never changes the source.
 
-  pip install numpy
-  python pov_demo_retime.py input.dem output.dem START_TICK END_TICK [--raw]
+  py -m pip install numpy
+  py pov_demo_retime.py mydemo.dem
+      repairs the whole demo and saves it as mydemo_repaired.dem
+      (on Windows you can also drag a demo onto this file)
+  py pov_demo_retime.py input.dem output.dem START_TICK END_TICK [--raw]
+      repairs part of it. Start about 1000 ticks before the part you want to record. The output still
+      begins at the start of the match, is repaired from START_TICK, and ends at END_TICK.
+      --raw trims without repairing, for a before/after comparison.
 
-Start about 1000 ticks before the part you want to record. The output still begins at the start of
-the match, is repaired from START_TICK, and ends at END_TICK. --raw trims without repairing, for a
-before/after comparison. Updated 29 December 2026. For demo protocol 3, network protocol 24,
-66.67 tick."""
+Updated 29 December 2026. For demo protocol 3, network protocol 24, 66.67 tick."""
 import sys,struct,pathlib
-import numpy as np
-if len(sys.argv)<5:sys.exit(__doc__)
-src,dst,LO,HI=sys.argv[1],pathlib.Path(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]);raw='--raw' in sys.argv
-if dst.exists():sys.exit('Output already exists; choose a new name.')
+args=[a for a in sys.argv[1:] if a!='--raw'];raw='--raw' in sys.argv
+if len(args)<2 and sys.stdin and sys.stdin.isatty(): # keep the window open if the demo was dropped onto the script
+ import atexit
+ def pause():
+  try:input('Press Enter to close.')
+  except EOFError:pass
+ atexit.register(pause)
+try:import numpy as np
+except ImportError:sys.exit('NumPy is not installed yet. Run this first:  py -m pip install numpy')
+if len(args) not in(1,4) or (raw and len(args)==1):sys.exit(__doc__)
+src=pathlib.Path(args[0]).resolve() # full name, also when Windows drops a shortened one
+if not src.is_file():sys.exit(f'Could not find {src}. Check the name, and that the demo is in the same folder as this script.')
+dst=pathlib.Path(args[1]) if len(args)==4 else src.with_name(src.stem+'_repaired.dem')
+try:LO,HI=(int(args[2]),int(args[3])) if len(args)==4 else (0,2**31-2)
+except ValueError:sys.exit('The start and end ticks must be whole numbers.')
+if dst.exists():sys.exit(f'{dst.name} already exists. Delete or rename it, then try again.')
+print('Repairing',src.name,'- this can take a few seconds...',flush=True)
 data=open(src,'rb').read()
 if data[:8]!=b'HL2DEMO\0' or struct.unpack_from('<ii',data,8)!=(3,24):sys.exit('Not a TF2 demo this script understands.')
 if data[276:536].startswith(b'SourceTV'):sys.exit('This is a SourceTV demo; the repair is for POV demos.')
@@ -105,9 +121,8 @@ if not raw:
   ang2=np.hstack([local+resample(wrap(info[:,3:6]-info[:,6:])),local])
   # inputs go one per tick on the same count
   s,f=np.unique(turn,return_index=True)
-  for i,k in enumerate(U):
-   if k>P[0]:
-    n=num[i];place[k]=int(round(float(np.interp(n,s,new[f])+max(0,n-s[-1])-max(0,s[0]-n))))
+  at=np.round(np.interp(num,s,new[f])+np.maximum(0,num-s[-1])-np.maximum(0,s[0]-num)).astype(int).tolist()
+  place={k:v for k,v in zip(U,at) if k>P[0]}
  else:
   print('note: could not match inputs to aim; using the recorded timing for both');ang2=resample(info[:,3:])
  ang2=wrap(ang2)
@@ -116,14 +131,14 @@ if not raw:
 
  # --- write order: packets and console commands keep theirs; each input goes to its own tick, but
  # always before a packet that acknowledges it ---
- order=list(range(P[0]));tick={};now=int(new[0]);wait=[(place[k],num[i],k) for i,k in enumerate(U) if k in place];w=0;pi={k:i for i,k in enumerate(P)};shift=int(new[0]-old[0])
+ order=list(range(P[0]));tick={};now=int(new[0]);PA=np.array(P);wait=[(place[k],num[i],k) for i,k in enumerate(U) if k in place];w=0;pi={k:i for i,k in enumerate(P)};shift=int(new[0]-old[0])
  def emit(k,v):
   global now
   now=min(max(now,v),HI);struct.pack_into('<i',out[k],1,now);order.append(k)
  for k in range(P[0],len(C)):
   if k in place:continue
   if k in pi:i=pi[k];v=int(new[i]);shift=v-int(old[i]);a=ack[i]
-  else:v=C[k][1]+shift;a=-1;nxt=np.searchsorted(P,k);v=min(v,int(new[nxt])) if nxt<len(P) else v
+  else:v=C[k][1]+shift;a=-1;nxt=np.searchsorted(PA,k);v=min(v,int(new[nxt])) if nxt<len(P) else v
   while w<len(wait) and (wait[w][0]<min(v,HI) or wait[w][1]<=a):emit(wait[w][2],min(wait[w][0],v));w+=1
   emit(k,v)
  for v,_,k in wait[w:]:emit(k,v)
@@ -140,4 +155,4 @@ with dst.open('wb') as f:
  f.write(data[:1072])
  for k in order:f.write(out[k])
  f.write(struct.pack('<Bi',7,HI+1))
-print('wrote',dst.name,dst.stat().st_size)
+print('Done. Saved as',dst.name)

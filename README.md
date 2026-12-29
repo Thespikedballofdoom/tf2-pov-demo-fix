@@ -22,26 +22,59 @@ The original is on the left and the repaired demo is on the right, both at norma
 
 ## Repair your demo
 
-You need Python and NumPy. [`pov_demo_retime.py`](pov_demo_retime.py) makes a repaired copy and never changes the original.
+You don't need to know any Python. These steps are for Windows, and you only do the setup once. Your original demo is never changed.
+
+### One-time setup
+
+1. **Install Python.** Download it from [python.org/downloads](https://www.python.org/downloads/) and run the installer. If you see a box called "Add python.exe to PATH", tick it.
+2. **Install NumPy**, a free add-on the script needs. Press the Windows key, type `cmd` and press Enter. Paste the line below into the black window and press Enter. Wait until it says it has finished, then close the window.
 
 ```
-pip install numpy
-python pov_demo_retime.py input.dem output.dem 115000 117500
+py -m pip install numpy
 ```
 
-- The two numbers are the start and end ticks. Start about 1,000 ticks before the part you want.
-- Put the new demo in your `tf` folder and play it from the beginning. Only the range you chose is repaired, and the copy ends at the end tick.
-- Add `--raw` to make a trimmed copy with no repair, so you can record a fair before and after.
+3. **Download the script.** Open [pov_demo_retime.py](pov_demo_retime.py) and click the download button (an arrow pointing down) above the code. Save it somewhere easy to find, such as your desktop.
+
+### Fix a demo
+
+1. **Find your demo.** It is a `.dem` file, usually in `Steam\steamapps\common\Team Fortress 2\tf` or the `demos` folder inside it.
+2. **Drag the demo onto `pov_demo_retime.py` and let go.** A black window opens and the repair starts. Most demos take a few seconds.
+3. **Wait for "Done".** The repaired demo appears next to the original, with `_repaired` added to its name. Press Enter to close the window.
+4. **Watch it in TF2.** Make sure the repaired demo is in your `tf` folder, open the console and type `playdemo` followed by its name, for example:
+
+```
+playdemo mydemo_repaired
+```
+
+### If something goes wrong
+
+- **Dragging does nothing, or the wrong program opens:** right-click the script, choose "Open with", pick Python and set it as the default. Then drag the demo again.
+- **"NumPy is not installed yet":** do step 2 of the setup again.
+- **"py is not recognized":** try `python -m pip install numpy` instead. If that fails too, install Python again.
+- **"already exists":** you have repaired this demo before. Delete or rename the old `_repaired` file first.
+- **"This is a SourceTV demo":** the script only repairs POV demos. See the note near the end.
+- **A black window flashes and disappears:** you may have an old version of the script. Download it again.
+
+### Advanced: repair only part of a demo
+
+You can choose the start and end ticks from a command window. Start about 1,000 ticks before the part you want. The copy ends at the end tick.
+
+```
+py pov_demo_retime.py input.dem output.dem 115000 117500
+```
+
+Add `--raw` to the end to make a trimmed copy with no repair, so you can record a fair before and after.
 
 ### Latest update, 29 December 2026: download the script again
 
 This version is better in several ways:
 
+- **Easier to use.** Drag a demo onto the script and it repairs the whole thing. You no longer need tick numbers.
 - **Smoother turning.** Each stored input holds your exact aim, so the script now places your aim by input number. On one demo, the largest sudden change in turning speed fell from 26° to 10° per frame.
 - **Smoother first-person arms.** Inputs now land one per tick 97–100% of the time in the four demos we tested. The last version managed as little as 32%.
 - **Damaged demos.** A corrupt server clock value is ignored. If the clock restarts, the script stops and tells you where, instead of making a broken demo.
 - **Missing movement.** It tells you where nothing was recorded, because movement there is only an estimate.
-- **Faster.** Long demos take about 2 seconds instead of 17.
+- **Faster.** A 38-minute demo took about 5 seconds.
 
 If you repaired a demo with an older version, run the new script on the original demo, not on the repaired copy.
 
