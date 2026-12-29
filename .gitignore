@@ -1,0 +1,5 @@
+# Demos and recordings stay out of the repository
+*.dem
+*.cam
+*.mp4
+__pycache__/

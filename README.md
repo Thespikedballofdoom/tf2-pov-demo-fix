@@ -1,0 +1,91 @@
+# Fixing jitter in TF2 POV demos
+
+If your POV demo stutters even when you render it at a fixed frame rate, the fault may be inside the demo file. It can be repaired. This script makes a smooth copy of your demo, and in our test it removed every stall and sudden jump in the camera's horizontal movement.
+
+It repairs the timing of the movement you recorded. It does not blur it or smooth it over. We have recorded two POV demos in TF2 with it so far, so treat it as a strong lead, not a cure for every demo.
+
+The same guide is also [available as a web page](https://claude.ai/artifact/ScZhtqCiWprwct8SiQUrNR).
+
+## Does your demo have this problem?
+
+- Your own view stalls and lurches, most visibly when you run in a straight line.
+- It still happens when you render with `host_framerate` or HLAE, and a higher frame rate does not help.
+- It is a POV demo, recorded with `record` or by TF2's automatic demo recording. For SourceTV demos, see the note near the end.
+
+## Repair your demo
+
+You need Python and NumPy. [`pov_demo_retime.py`](pov_demo_retime.py) makes a repaired copy and never changes the original.
+
+```
+pip install numpy
+python pov_demo_retime.py input.dem output.dem 115000 117500
+```
+
+- The two numbers are the start and end ticks. Start about 1,000 ticks before the part you want.
+- Put the new demo in your `tf` folder and play it from the beginning. Only the range you chose is repaired, and the copy ends at the end tick.
+- Add `--raw` to make a trimmed copy with no repair, so you can record a fair before and after.
+
+### Updated 29 December 2026: download the script again
+
+A tester found two bugs in the first version. Both are fixed in the script here.
+
+- **Laggy first-person arms.** In a demo with a packet only every 3–4 ticks, the old script bunched the player's inputs together. We recorded 12 seconds of that demo: the arm area froze 9 times with the old script and 0 times with the new one.
+- **"Too few packets in that tick range" on a valid range.** The old script could stop at leftover tick numbers from the demo's setup. Short sections work now too; the minimum is 30 packets, down from 300.
+
+If you repaired a demo with the old version, run the new script on the original demo, not on the repaired copy.
+
+## What changed in our test
+
+| 20 seconds at 60 fps, first demo | Original | Repaired |
+|---|---|---|
+| Stalls | 142 | 0 |
+| Sudden forward jumps | 208 | 0 |
+| Game time between frames | 1.6–31.7 ms | 16.5–16.7 ms |
+| Vertical jolts | 57 | 22 |
+
+Turning measured about the same as before. The remaining vertical jolts are the main thing left to solve. Several line up with what looks like crouching in mid-air, but we have not confirmed that.
+
+## Why POV demos stutter
+
+Our first demo had received the server's updates in steady order, but saved them with uneven tick numbers. Playback then ran two updates at once, followed by a gap. Because the fault is in the file, a higher frame rate cannot remove it.
+
+The script repairs four things:
+
+- **Packet timing.** Each packet's demo tick wobbled by one against the server tick stored inside it. We renumber packets from the server tick.
+- **Your position.** It followed the last command the server had acknowledged. When that number repeated, the view stalled; when it skipped one, the view moved twice as far. We place positions back on that command count.
+- **Your aim.** The demo stores it twice, as `viewAngles` and `localViewAngles`. Both must be repaired. When we fixed only the first, turning became rougher than in the original.
+- **Your inputs.** They sit between the packets, one per tick. They must keep that spacing, or the first-person arms stutter.
+
+## Check that it worked
+
+Do not rely on your eyes alone. HLAE can save the camera position for every frame:
+
+```
+mirv_camio export start "C:\path\camera.cam"
+mirv_camio export end
+```
+
+Compare the distance moved between frames. We counted a stall when a frame moved less than 40% as far as both of its neighbours, and a jump when it moved more than 160% as far as both. Change one thing at a time and record the same ticks each time.
+
+## Recording tips
+
+- **Class configs can change interpolation during a demo.** Ours replaced the values we had set. Print `cl_interp` and `cl_interp_ratio` during the recording, not before it.
+- **Fast-forwarding too hard can crash the game.** `demo_timescale 40` worked every time. At 150, TF2 ran out of memory in our one attempt.
+- **`demo_gototick` looped in our scripted recordings.** Fast-forwarding from the start was reliable.
+- **Stay safe with HLAE.** Always launch with `-insecure`, use it only for demos, and never join a VAC-protected server with it running. Close TF2 completely before you play normally. Work on copies of your demos and back up your `cfg` folder.
+
+## Help test this
+
+We would like results from other POV demos, especially ones from different players and servers. Useful details are the script's printed output, a before and after clip, and whether other players look smoother too. We have not measured other players' movement yet.
+
+## A side note on SourceTV demos
+
+The script is not for SourceTV demos. We did find a separate cause of jitter there, in one demo: a scripted camera that moves once per tick. It holds still between ticks while the player keeps moving, so the player appears to snap backwards. At 480 fps we counted 40 snaps in 40 ticks.
+
+An HLAE camera path works out a new position for every frame. On the same 40 ticks it had 0 snaps, with `cl_interp` at both 0.015 and 0.030.
+
+- Use HLAE 2.189 or newer. In its Custom Loader, choose `AfxHookSource.dll` from the `x64` folder and `tf_win64.exe`.
+- Switch to free camera with `spec_autodirector 0; spec_mode 6`, then use `mirv_campath load` and `mirv_campath enabled 1`.
+- If a script generates your path, keep decimal positions. Keyframe time is the server tick × 0.015. The server tick is the demo tick plus an offset that differs per demo; `mirv_campath print` shows the current tick and game time so you can work it out.
+
+Everything here was tested in December 2026 on 64-bit TF2 with HLAE 2.194.0: [github.com/advancedfx/advancedfx](https://github.com/advancedfx/advancedfx)
