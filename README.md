@@ -2,7 +2,7 @@
 
 If your POV demo stutters even when you render it at a fixed frame rate, the fault may be inside the demo file. It can be repaired. This script makes a smooth copy of your demo, and in our test it removed every stall and sudden jump in the camera's horizontal movement.
 
-It repairs the timing of the movement you recorded. It does not blur it or smooth it over. We have recorded two POV demos in TF2 with it so far, so treat it as a strong lead, not a cure for every demo.
+It repairs the timing of the movement you recorded. It does not blur it or smooth it over. We have recorded three POV demos in TF2 with it so far, so treat it as a strong lead, not a cure for every demo.
 
 The same guide is also [available as a web page](https://claude.ai/artifact/ScZhtqCiWprwct8SiQUrNR).
 
@@ -43,7 +43,18 @@ If you repaired a demo with the old version, run the new script on the original 
 | Game time between frames | 1.6–31.7 ms | 16.5–16.7 ms |
 | Vertical jolts | 57 | 22 |
 
-Turning measured about the same as before. The remaining vertical jolts are the main thing left to solve. Several line up with what looks like crouching in mid-air, but we have not confirmed that.
+Turning measured about the same as before.
+
+A second person sent us a demo they said was stuttering. The script repaired it with no manual changes:
+
+| Two sections, 31 seconds at 60 fps | Original | Repaired |
+|---|---|---|
+| Stalls | 116 | 2 |
+| Sudden forward jumps | 234 | 3 |
+| Frames with uneven game time | 296 | 4 |
+| Freezes in the first-person arm area | 17 | 1 |
+
+Stalls and jumps are horizontal movement only. The remaining vertical jolts are the main thing left to solve. Several line up with what looks like crouching in mid-air, but we have not confirmed that.
 
 ## Why POV demos stutter
 
