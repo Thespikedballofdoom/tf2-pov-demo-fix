@@ -89,3 +89,7 @@ An HLAE camera path works out a new position for every frame. On the same 40 tic
 - If a script generates your path, keep decimal positions. Keyframe time is the server tick × 0.015. The server tick is the demo tick plus an offset that differs per demo; `mirv_campath print` shows the current tick and game time so you can work it out.
 
 Everything here was tested in December 2026 on 64-bit TF2 with HLAE 2.194.0: [github.com/advancedfx/advancedfx](https://github.com/advancedfx/advancedfx)
+
+## License
+
+[MIT](LICENSE)
