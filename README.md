@@ -2,9 +2,17 @@
 
 If your POV demo stutters even when you render it at a fixed frame rate, the fault may be inside the demo file. It can be repaired. This script makes a smooth copy of your demo, and in our test it removed every stall and sudden jump in the camera's horizontal movement.
 
-It repairs the timing of the movement you recorded. It does not blur it or smooth it over. We have recorded three POV demos in TF2 with it so far, so treat it as a strong lead, not a cure for every demo.
+It repairs the timing of the movement you recorded. It does not blur it or smooth it over. We have recorded four POV demos in TF2 with it so far, so treat it as a strong lead, not a cure for every demo.
 
 The same guide is also [available as a web page](https://claude.ai/artifact/ScZhtqCiWprwct8SiQUrNR).
+
+## Before and after
+
+The original is on the left and the repaired demo is on the right, both at normal speed.
+
+- [Running and turning](clips/running.mp4)
+- [A demo recorded while the player's game was running slowly](clips/slow-game.mp4)
+- [First-person arms during a weapon switch](clips/weapon-switch.mp4)
 
 ## Does your demo have this problem?
 
@@ -25,14 +33,17 @@ python pov_demo_retime.py input.dem output.dem 115000 117500
 - Put the new demo in your `tf` folder and play it from the beginning. Only the range you chose is repaired, and the copy ends at the end tick.
 - Add `--raw` to make a trimmed copy with no repair, so you can record a fair before and after.
 
-### Updated 29 December 2026: download the script again
+### Latest update, 29 December 2026: download the script again
 
-A tester found two bugs in the first version. Both are fixed in the script here.
+This version is better in several ways:
 
-- **Laggy first-person arms.** In a demo with a packet only every 3–4 ticks, the old script bunched the player's inputs together. We recorded 12 seconds of that demo: the arm area froze 9 times with the old script and 0 times with the new one.
-- **"Too few packets in that tick range" on a valid range.** The old script could stop at leftover tick numbers from the demo's setup. Short sections work now too; the minimum is 30 packets, down from 300.
+- **Smoother turning.** Each stored input holds your exact aim, so the script now places your aim by input number. On one demo, the largest sudden change in turning speed fell from 26° to 10° per frame.
+- **Smoother first-person arms.** Inputs now land one per tick 97–100% of the time in the four demos we tested. The last version managed as little as 32%.
+- **Damaged demos.** A corrupt server clock value is ignored. If the clock restarts, the script stops and tells you where, instead of making a broken demo.
+- **Missing movement.** It tells you where nothing was recorded, because movement there is only an estimate.
+- **Faster.** Long demos take about 2 seconds instead of 17.
 
-If you repaired a demo with the old version, run the new script on the original demo, not on the repaired copy.
+If you repaired a demo with an older version, run the new script on the original demo, not on the repaired copy.
 
 ## What changed in our test
 
@@ -45,14 +56,13 @@ If you repaired a demo with the old version, run the new script on the original 
 
 Turning measured about the same as before.
 
-A second person sent us a demo they said was stuttering. The script repaired it with no manual changes:
+Those numbers are from the first version of the script. We tested the newest version on three demos from other players, with no manual changes:
 
-| Two sections, 31 seconds at 60 fps | Original | Repaired |
-|---|---|---|
-| Stalls | 116 | 2 |
-| Sudden forward jumps | 234 | 3 |
-| Frames with uneven game time | 296 | 4 |
-| Freezes in the first-person arm area | 17 | 1 |
+| Original → repaired, at 60 fps | Stalls | Sudden jumps | Freezes in the arm area |
+|---|---|---|---|
+| Running and fighting, 16 seconds | 79 → 1 | 161 → 0 | 17 → 0 |
+| Slow game, 15 seconds | 77 → 0 | 198 → 0 | 60 → 0 |
+| Update only every 3–4 ticks, 12 seconds | 12 → 1 | 0 → 0 | 5 → 0 |
 
 Stalls and jumps are horizontal movement only. The remaining vertical jolts are the main thing left to solve. Several line up with what looks like crouching in mid-air, but we have not confirmed that.
 
@@ -64,8 +74,8 @@ The script repairs four things:
 
 - **Packet timing.** Each packet's demo tick wobbled by one against the server tick stored inside it. We renumber packets from the server tick.
 - **Your position.** It followed the last command the server had acknowledged. When that number repeated, the view stalled; when it skipped one, the view moved twice as far. We place positions back on that command count.
-- **Your aim.** The demo stores it twice, as `viewAngles` and `localViewAngles`. Both must be repaired. When we fixed only the first, turning became rougher than in the original.
-- **Your inputs.** They sit between the packets, one per tick. They must keep that spacing, or the first-person arms stutter.
+- **Your aim.** The demo stores it twice, as `viewAngles` and `localViewAngles`. Both must be repaired. The second always matched the newest stored input exactly, so we place aim by input number and carry view shake over separately.
+- **Your inputs.** They sit between the packets, one per tick. They are numbered without gaps, so we put them back one per tick. If they bunch up, the first-person arms stutter.
 
 ## Check that it worked
 
