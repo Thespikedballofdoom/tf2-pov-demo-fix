@@ -1,5 +1,9 @@
 # Fixing jitter in TF2 POV demos
 
+## [⬇ Download the demo fixer](https://github.com/kindredtf/tf2-pov-demo-fix/releases/latest/download/pov_demo_fixer.html)
+
+Click the link above, open the downloaded file in your browser, and drop your demo onto the page. There is nothing to install, and this link always gives you the latest version.
+
 If your POV demo stutters even when you render it at a fixed frame rate, the fault may be inside the demo file. It can be repaired. The free fixer below makes a smooth copy of your demo, and in our test it removed every stall and sudden jump in the camera's horizontal movement.
 
 It repairs the timing of the movement you recorded. It does not blur it or smooth it over. We have recorded four POV demos in TF2 with it so far, so treat it as a strong lead, not a cure for every demo.
@@ -24,7 +28,7 @@ The original is on the left and the repaired demo is on the right, both at norma
 
 There is nothing to install. The fixer is a web page that you download once and open in your browser. It works offline, your demos are never uploaded, and your original demo is never changed.
 
-1. **Download the fixer.** Open [pov_demo_fixer.html on GitHub](pov_demo_fixer.html) and click the download button (an arrow pointing down) above the code.
+1. **[Download the fixer](https://github.com/kindredtf/tf2-pov-demo-fix/releases/latest/download/pov_demo_fixer.html).** It saves a file called `pov_demo_fixer.html`.
 2. **Open the file you downloaded.** Double-click it and it opens in your browser.
 3. **Drop your demo onto the page.** Demos are `.dem` files, usually in `Steam\steamapps\common\Team Fortress 2\tf` or the `demos` folder inside it. You can drop several at once.
 4. **Click the Save button.** The repaired copy has `_repaired` added to its name. Move it into your `tf` folder.
@@ -38,7 +42,6 @@ We tested the page in current versions of Firefox, Chrome and Edge on Windows. T
 
 ### If something goes wrong
 
-- **The download opens as a page of code:** you opened the file on GitHub, not the copy you downloaded. Open the one in your Downloads folder.
 - **Dropping a demo does nothing:** click the box and choose the file instead. If that fails too, update your browser.
 - **"This is a SourceTV demo":** only POV demos can be repaired. See the note near the end.
 - **"The server clock restarts or jumps":** enter start and end ticks to repair the parts before and after that point separately.
