@@ -1,14 +1,16 @@
 # Fixing jitter in TF2 POV demos
 
-## [⬇ Download the demo fixer](https://github.com/kindredtf/tf2-pov-demo-fix/releases/latest/download/pov_demo_fixer.html)
+## [▶ Open the demo fixer](https://kindredtf.github.io/tf2-pov-demo-fix/)
 
-Click the link above, open the downloaded file in your browser, and drop your demo onto the page. There is nothing to install, and this link always gives you the latest version.
+Click the link above and drop your demo onto the page. There is nothing to install, and your demo is never uploaded.
+
+Want to use it offline? [⬇ Download the fixer](https://github.com/kindredtf/tf2-pov-demo-fix/releases/latest/download/pov_demo_fixer.html) and open the file in your browser. Both links always give you the latest version.
 
 If your POV demo stutters even when you render it at a fixed frame rate, the fault may be inside the demo file. It can be repaired. The free fixer below makes a smooth copy of your demo, and in our test it removed every stall and sudden jump in the camera's horizontal movement.
 
 It repairs the timing of the movement you recorded. It does not blur it or smooth it over. We have recorded four POV demos in TF2 with it so far, so treat it as a strong lead, not a cure for every demo.
 
-The same guide is also [available as a web page](https://claude.ai/artifact/ScZhtqCiWprwct8SiQUrNR).
+The same page also has [this guide, with the clips](https://kindredtf.github.io/tf2-pov-demo-fix/).
 
 ## Before and after
 
@@ -26,13 +28,12 @@ The original is on the left and the repaired demo is on the right, both at norma
 
 ## Repair your demo
 
-There is nothing to install. The fixer is a web page that you download once and open in your browser. It works offline, your demos are never uploaded, and your original demo is never changed.
+There is nothing to install. The fixer is a web page that runs entirely in your browser. Your demos are never uploaded, and your original demo is never changed.
 
-1. **[Download the fixer](https://github.com/kindredtf/tf2-pov-demo-fix/releases/latest/download/pov_demo_fixer.html).** It saves a file called `pov_demo_fixer.html`.
-2. **Open the file you downloaded.** Double-click it and it opens in your browser.
-3. **Drop your demo onto the page.** Demos are `.dem` files, usually in `Steam\steamapps\common\Team Fortress 2\tf` or the `demos` folder inside it. You can drop several at once.
-4. **Click the Save button.** The repaired copy has `_repaired` added to its name. Move it into your `tf` folder.
-5. **Watch it in TF2.** Open the console and type `playdemo` followed by its name, for example:
+1. **[Open the fixer](https://kindredtf.github.io/tf2-pov-demo-fix/).** To use it offline, [download it](https://github.com/kindredtf/tf2-pov-demo-fix/releases/latest/download/pov_demo_fixer.html) and double-click the file.
+2. **Drop your demo onto the page.** Demos are `.dem` files, usually in `Steam\steamapps\common\Team Fortress 2\tf` or the `demos` folder inside it. You can drop several at once.
+3. **Click the Save button.** The repaired copy has `_repaired` added to its name. Move it into your `tf` folder.
+4. **Watch it in TF2.** Open the console and type `playdemo` followed by its name, for example:
 
 ```
 playdemo mydemo_repaired
