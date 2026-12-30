@@ -1,0 +1,19 @@
+# Keeps the one-click download in the README on the latest version of the fixer.
+name: Update download
+on:
+  push:
+    branches: [main]
+    paths: [pov_demo_fixer.html, .github/workflows/download.yml]
+permissions:
+  contents: write
+concurrency: download
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view fixer >/dev/null 2>&1 || gh release create fixer --latest --title "TF2 POV demo fixer" --notes "Download pov_demo_fixer.html below, open it in your browser and drop in a POV demo. This download is always the latest version."
+          gh release upload fixer pov_demo_fixer.html --clobber
