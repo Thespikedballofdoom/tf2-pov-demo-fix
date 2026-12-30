@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- This page works offline and is not allowed to contact any server: demos stay on your computer. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>TF2 POV demo fixer</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1917);--ink:light-dark(#2a2320,#f1e8dc);--soft:light-dark(#f1ece4,#2c2623);--link:light-dark(#275d7d,#8fc3df);--red:#8f2f25}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Arial,sans-serif}
+header{background:var(--red);color:#fff}header>div,main{max-width:760px;margin:auto;padding:32px 20px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 12px}header p{margin:0}h2{font-size:22px;margin:36px 0 8px}
+#drop{display:block;border:3px dashed var(--red);border-radius:12px;background:var(--soft);padding:48px 20px;text-align:center;cursor:pointer;font-size:20px;font-weight:700}
+#drop small{display:block;font-weight:400;font-size:16px;margin-top:6px}#drop.over{background:var(--red);color:#fff}
+#file{position:absolute;opacity:0;width:1px;height:1px}#file:focus-visible+#drop,:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.job{background:var(--soft);border-radius:8px;padding:16px;margin-top:16px;overflow-wrap:anywhere}.job p{margin:6px 0}.bad{border-left:6px solid var(--red)}
+.save{display:inline-block;background:var(--red);color:#fff;font-weight:700;text-decoration:none;padding:12px 18px;border-radius:6px;margin:8px 0}
+details{margin-top:20px}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}input[type=number]{font:inherit;width:9em;padding:8px;margin:0 16px 8px 6px}
+a{color:var(--link)}code{background:var(--soft);padding:1px 5px}li{margin:6px 0}
+</style></head><body>
+<header><div><h1>TF2 POV demo fixer</h1><p>Repairs stuttering POV demos. Everything happens on your computer: nothing is uploaded, and your original demo is never changed.</p></div></header>
+<main>
+<input type="file" id="file" accept=".dem" multiple><label for="file" id="drop">Drop your demo here<small>or click to choose a .dem file</small></label>
+<details><summary>Repair only part of a demo</summary><p>Leave these empty to repair the whole demo. Start about 1,000 ticks before the part you want. The repaired copy ends at the end tick.</p>
+<label>Start tick<input type="number" id="lo" min="0"></label><label>End tick<input type="number" id="hi" min="1"></label></details>
+<div id="jobs" aria-live="polite"></div>
+<h2>Watch the repaired demo</h2>
+<ol><li>Move the repaired demo into your <code>Team Fortress 2\tf</code> folder.</li><li>Open the console in TF2 and type <code>playdemo</code> followed by its name, for example <code>playdemo mydemo_repaired</code>.</li></ol>
+<p>Only POV demos can be repaired, not SourceTV demos. <a href="https://github.com/kindredtf/tf2-pov-demo-fix">Guide and latest version</a></p>
+</main>
+<script>
+// Same repair as pov_demo_retime.py. Give it the demo's bytes; get back {out: Uint8Array, notes: [text]}.
+function repairDemo(data,LO=0,HI=2**31-2){
+ const fail=m=>{throw new Error(m)},V=new DataView(data.buffer,data.byteOffset,data.byteLength),i32=o=>V.getInt32(o,true),f32=o=>V.getFloat32(o,true),N=data.length;
+ const str=(o,n)=>String.fromCharCode(...data.subarray(o,o+n));
+ if(N<1072||str(0,8)!=='HL2DEMO\0'||i32(8)!==3||i32(12)!==24)fail('This is not a TF2 demo this tool understands.');
+ if(str(276,8)==='SourceTV')fail('This is a SourceTV demo. The repair is only for POV demos.');
+
+ // --- small maths helpers ---
+ const wrap=a=>{a=(a+180)%360;return(a<0?a+360:a)-180};
+ const round=x=>{const f=Math.floor(x),d=x-f;return d<.5?f:d>.5?f+1:f%2?f+1:f};
+ const median=a=>{const s=Float64Array.from(a).sort(),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+ const right=(a,x)=>{let l=0,h=a.length;while(l<h){const m=(l+h)>>1;if(a[m]<=x)l=m+1;else h=m}return l}; // how many are <= x
+ const left=(a,x)=>{let l=0,h=a.length;while(l<h){const m=(l+h)>>1;if(a[m]<x)l=m+1;else h=m}return l}; // how many are < x
+ const interp=(x,xp,fp)=>{const n=xp.length;if(x>=xp[n-1])return fp[n-1];if(x<xp[0])return fp[0];const j=right(xp,x)-1;return(fp[j+1]-fp[j])/(xp[j+1]-xp[j])*(x-xp[j])+fp[j]};
+ const cummax=a=>{let m=-Infinity;return a.map(x=>m=Math.max(m,x))};
+ const unwrap=a=>{let c=0,r=[a[0]];for(let i=1;i<a.length;i++){const d=a[i]-a[i-1];if(Math.abs(d)>=180){let m=wrap(d);if(m===-180&&d>0)m=180;c+=m-d}r.push(a[i]+c)}return r};
+ const W=Array.from({length:201},(_,i)=>.5-.5*Math.cos(2*Math.PI*(i+1)/202)),WS=W.reduce((a,b)=>a+b,0);
+ const smooth=a=>{const n=a.length,r=new Float64Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<201;j++)s+=W[j]*a[Math.min(n-1,Math.max(0,i+j-100))];r[i]=s/WS}return r}; // slow drift only, about 3 seconds wide
+ const pick=(a,keep)=>a.filter((_,i)=>keep[i]);
+
+ // --- read the demo: C holds {c: type, t: tick, a: start, b: end} (2 = packet, 5 = player input) ---
+ const C=[];let o=1072,sync=-1,end=0;
+ while(o<N){
+  const c=data[o];if(c===7||o+5>N)break;
+  const t=i32(o+1);if(sync>=0&&t>HI)break; // setup entries before the sync marker (3) keep old tick numbers
+  const h=o+5+(c===1||c===2?84:c===5?4:0);if(c!==3&&h+4>N)break;
+  const e=c===3?h:h+4+i32(h);if(e>N||e<=o)break; // cut off mid-entry, for example by a crash
+  if(c===3&&sync<0)sync=C.length;
+  if(sync>=0)end=Math.max(end,t);
+  C.push({c,t,a:o,b:e});o=e}
+ if(sync<0)fail('This demo has no gameplay in it.');
+ HI=Math.min(HI,end);const notes=[];
+ const P=[],U=[];C.forEach((x,k)=>{if(k>sync){if(x.c===2&&x.t>=LO)P.push(k);if(x.c===5)U.push(k)}});
+ if(P.length<30)fail(`Only ${P.length} updates found between ticks ${LO} and ${HI}. The demo ends at tick ${end}; choose a range inside it.`);
+ const old=P.map(k=>C[k].t),n=P.length,at=P.map(k=>C[k].a);
+
+ // --- even clock: the server tick stored inside each packet ---
+ let st=[];P.forEach((k,i)=>{const d=C[k].a+93;if(C[k].b-d<9)return;const v=V.getUint32(d,true);if((v&63)===3)st.push([i,(v>>>6)+(data[d+4]&63)*2**26])});
+ if(st.length<n/2)fail('The server clock in this demo could not be read, so it cannot be repaired.');
+ const bad=st.map((s,j)=>j>0&&j<st.length-1&&st[j-1][1]<=st[j+1][1]&&!(st[j-1][1]<=s[1]&&s[1]<=st[j+1][1])),nb=bad.filter(Boolean).length;
+ if(nb){notes.push(`Ignored ${nb} damaged server clock value(s).`);st=st.filter((_,j)=>!bad[j])}
+ for(let j=1;j<st.length;j++){const d=st[j][1]-st[j-1][1];if(d<0||Math.abs(d-(old[st[j][0]]-old[st[j-1][0]]))>300)fail(`The server clock restarts or jumps at about tick ${old[st[j][0]]}. Repair the parts before and after it separately.`)}
+ const si=st.map(s=>s[0]),sv=st.map(s=>s[1]),srv=old.map((_,i)=>round(interp(i,si,sv))),off=Math.trunc(median(srv.map((s,i)=>s-old[i])));
+ let floor=0;if(P[0]>sync+1){floor=-Infinity;for(let k=sync+1;k<P[0];k++)floor=Math.max(floor,C[k].t)}
+ const now=cummax(srv.map(s=>s-off)).map(x=>Math.max(x,floor));
+
+ const col=j=>at.map(a=>f32(a+9+4*j)),org=[0,1,2].map(col),view=[3,4,5].map(col),loc=[6,7,8].map(col);
+ // --- position belongs to the player's last acknowledged command (a repeated ack = repeated position,
+ // a +2 ack = double step), so resample it over ack number on a slowly drifting offset ---
+ const ack=at.map(a=>i32(a+85));
+ for(let i=1;i<n;i++)if(ack[i]<ack[i-1])fail(`The command count restarts at about tick ${old[i]}. Repair the parts before and after it separately.`);
+ const track=x=>{const s=smooth(now.map((v,i)=>v-x[i]));return cummax(now.map((v,i)=>v-s[i])).map(v=>Math.round(v*1e6)/1e6)} // rounded so a respawn exactly on a tick stays on it;
+ const want=track(ack),g=ack.map((a,i)=>!i||a>ack[i-1]),ga=pick(ack,g),go=org.map(a=>pick(a,g)),cuts=[];
+ for(let i=1;i<ga.length;i++)if(Math.sqrt((go[0][i]-go[0][i-1])**2+(go[1][i]-go[1][i-1])**2+(go[2][i]-go[2][i-1])**2)/(ga[i]-ga[i-1])>100)cuts.push(ga[i]); // teleports/respawns stay hard cuts
+ const range=[];for(let q=0;q<=cuts.length;q++)range.push([q?left(ga,cuts[q-1]):0,q<cuts.length?left(ga,cuts[q]):ga.length]);
+ const parts=range.map(([a,b])=>[ga.slice(a,b),...go.map(x=>x.slice(a,b))]);
+ const pos=[0,1,2].map(d=>want.map((w,i)=>{const s=parts[right(cuts,w)];return s[0].length?interp(w,s[0],s[d+1]):org[d][i]}));
+
+ // --- aim: every stored input holds the exact aim, numbered without gaps. localViewAngles is the newest
+ // input's aim; viewAngles adds view punch and shake, which is carried over separately ---
+ const input=k=>{let p=(C[k].a+13)*8;const lim=C[k].b*8,bit=()=>p<lim?(data[p>>>3]>>>(p++&7))&1:0,u32=()=>{let v=0;for(let i=0;i<32;i++)v|=bit()<<i;return v>>>0};
+  const num=bit()?u32():null;if(bit())u32();const b=new DataView(new ArrayBuffer(4)),a=[];
+  for(let i=0;i<3;i++){if(bit()){b.setUint32(0,u32());a.push(b.getFloat32(0))}else a.push(0)}return{num,a}};
+ const fresh=old.map((t,i)=>!i||t>old[i-1]),fo=pick(old,fresh),resample=a=>{const y=pick(unwrap(a),fresh);return now.map(x=>interp(x,fo,y))};
+ const cmd=U.map(input),num=cmd.map(c=>c.num),aim=[0,1,2].map(d=>cmd.map(c=>c.a[d])),last=P.map(k=>left(U,k)-1),m=U.length;
+ let exact=m>30&&num.every((v,i)=>v!==null&&(!i||v>num[i-1]));
+ if(exact){let ok=0,hit=0;last.forEach((l,i)=>{if(l>=0){ok++;if([0,1,2].every(d=>Math.abs(wrap(aim[d][l]-loc[d][i]))<.01))hit++}});exact=ok>0&&hit/ok>.95}
+ let nv,nl,place=new Map();
+ if(exact){
+  const turn=track(last.map(l=>num[Math.max(l,0)])),ut=U.map(k=>C[k].t);
+  // a slow game makes several inputs in one frame, all with the same aim. Keep one per frame, so a turn is a
+  // slope and not a staircase. Only runs as short as the hitches around them count as one frame
+  const runs=isNew=>{const len=new Array(m),fin=new Array(m).fill(false);for(let i=0;i<m;){let j=i+1;while(j<m&&!isNew(j))j++;for(let k=i;k<j;k++)len[k]=j-i;fin[j-1]=true;i=j}return[len,fin]};
+  const [tl]=runs(i=>ut[i]>ut[i-1]),busy=tl.map((l,i)=>Math.max(l,i<m-1?Math.max(ut[i+1]-ut[i],0):0));
+  const [al,fin]=runs(i=>[0,1,2].some(d=>Math.abs(wrap(aim[d][i]-aim[d][i-1]))>0));
+  const keep=fin.map((f,i)=>{if(f)return true;let h=1;for(let j=Math.max(0,i-33);j<=Math.min(m-1,i+33);j++)if(busy[j]>h)h=busy[j];return al[i]>(h>1?h+1:1)}),kn=pick(num,keep);
+  nl=aim.map(a=>{const y=pick(unwrap(a),keep);return turn.map(x=>interp(x,kn,y))});
+  nv=nl.map((l,d)=>{const s=resample(view[d].map((v,i)=>wrap(v-loc[d][i])));return l.map((x,i)=>x+s[i])});
+  // inputs go one per tick on the same count
+  const first=turn.map((t,i)=>!i||t>turn[i-1]),s=pick(turn,first),f=pick(now,first),z=s.length-1;
+  U.forEach((k,i)=>{if(k>P[0])place.set(k,round(interp(num[i],s,f)+Math.max(0,num[i]-s[z])-Math.max(0,s[0]-num[i])))});
+ }else{notes.push('Inputs could not be matched to aim, so both keep their recorded timing.');nv=view.map(resample);nl=loc.map(resample)}
+
+ // --- write order: packets and console commands keep theirs; each input goes to its own tick, but always
+ // before a packet that acknowledges it ---
+ const out=new Uint8Array(C[C.length-1].b+5),Z=new DataView(out.buffer);out.set(data.subarray(0,C[P[0]].a));
+ let w=C[P[0]].a,tick=now[0],shift=now[0]-old[0],q=0,pi=0;
+ const wait=U.map((k,i)=>[place.get(k),num[i],k]).filter(x=>x[0]!==undefined); 
+ const emit=(k,v)=>{tick=Math.min(Math.max(tick,v),HI);out.set(data.subarray(C[k].a,C[k].b),w);Z.setInt32(w+1,tick,true);const r=w;w+=C[k].b-C[k].a;return r};
+ for(let k=P[0];k<C.length;k++){
+  if(place.has(k))continue;
+  let v,a=-1,i=-1;
+  if(P[pi]===k){i=pi++;v=now[i];shift=v-old[i];a=ack[i]}else{v=C[k].t+shift;if(pi<n)v=Math.min(v,now[pi])}
+  while(q<wait.length&&(wait[q][0]<Math.min(v,HI)||wait[q][1]<=a)){emit(wait[q][2],Math.min(wait[q][0],v));q++}
+  const r=emit(k,v);
+  if(i>=0)for(let d=0;d<3;d++){Z.setFloat32(r+9+4*d,pos[d][i],true);Z.setFloat32(r+21+4*d,wrap(nv[d][i]),true);Z.setFloat32(r+33+4*d,wrap(nl[d][i]),true)}}
+ for(;q<wait.length;q++)emit(wait[q][2],wait[q][0]);
+ out[w]=7;Z.setInt32(w+1,HI+1,true);
+
+ const even=a=>{const mean=(now[n-1]-now[0])/(n-1);let c=0;for(let i=1;i<n;i++)if(Math.abs(a[i]-a[i-1]-mean)<.9)c++;return Math.round(100*c/(n-1))+'%'};
+ notes.unshift(`Evenly spaced updates: ${even(old)} before, ${even(now)} after.`);
+ const gap=[];for(let i=1;i<n;i++)if(now[i]-now[i-1]>10)gap.push(`${now[i-1]}-${now[i]}`);
+ if(gap.length)notes.push('Nothing was recorded between these ticks, so movement there is estimated: '+gap.slice(0,10).join(', ')+(gap.length>10?' and others':'')+'.');
+ return{out:out.subarray(0,w+5),notes};
+}
+</script>
+<script>
+{const $=i=>document.getElementById(i),drop=$('drop'),file=$('file');let queue=Promise.resolve();
+const line=(box,text,tag='p')=>{const e=document.createElement(tag);e.textContent=text;box.append(e);return e};
+async function fix(f,lo,hi,box,status){
+ try{
+  status.textContent='Repairing… this can take a few seconds.';
+  const data=new Uint8Array(await f.arrayBuffer());await new Promise(r=>setTimeout(r,60)); // let the message appear first
+  const r=repairDemo(data,lo,hi),a=document.createElement('a'),name=f.name.replace(/\.dem$/i,'')+'_repaired.dem';
+  a.className='save';a.download=name;a.href=URL.createObjectURL(new Blob([r.out],{type:'application/octet-stream'}));a.textContent='Save '+name;
+  status.textContent='Done.';box.append(a);r.notes.forEach(t=>line(box,t));
+ }catch(e){box.classList.add('bad');status.textContent=e instanceof RangeError?'This demo is too big for the browser to handle. Close other tabs and try again.':e.message}}
+function add(files){
+ const num=(i,d)=>$(i).value===''?d:Math.max(0,Math.floor(+$(i).value)),lo=num('lo',0),hi=num('hi',2**31-2);
+ for(const f of files){const box=document.createElement('div');box.className='job';$('jobs').prepend(box);line(box,f.name,'strong');const s=line(box,'Waiting…');queue=queue.then(()=>fix(f,lo,hi,box,s))}}
+file.onchange=()=>{add([...file.files]);file.value=''};
+for(const t of['dragenter','dragover'])addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');add([...e.dataTransfer.files])});}
+</script></body></html>

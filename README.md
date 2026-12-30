@@ -1,6 +1,6 @@
 # Fixing jitter in TF2 POV demos
 
-If your POV demo stutters even when you render it at a fixed frame rate, the fault may be inside the demo file. It can be repaired. This script makes a smooth copy of your demo, and in our test it removed every stall and sudden jump in the camera's horizontal movement.
+If your POV demo stutters even when you render it at a fixed frame rate, the fault may be inside the demo file. It can be repaired. The free fixer below makes a smooth copy of your demo, and in our test it removed every stall and sudden jump in the camera's horizontal movement.
 
 It repairs the timing of the movement you recorded. It does not blur it or smooth it over. We have recorded four POV demos in TF2 with it so far, so treat it as a strong lead, not a cure for every demo.
 
@@ -22,61 +22,51 @@ The original is on the left and the repaired demo is on the right, both at norma
 
 ## Repair your demo
 
-You don't need to know any Python. These steps are for Windows, and you only do the setup once. Your original demo is never changed.
+There is nothing to install. The fixer is a web page that you download once and open in your browser. It works offline, your demos are never uploaded, and your original demo is never changed.
 
-### One-time setup
-
-1. **Install Python.** Download it from [python.org/downloads](https://www.python.org/downloads/) and run the installer. If you see a box called "Add python.exe to PATH", tick it.
-2. **Install NumPy**, a free add-on the script needs. Press the Windows key, type `cmd` and press Enter. Paste the line below into the black window and press Enter. Wait until it says it has finished, then close the window.
-
-```
-py -m pip install numpy
-```
-
-3. **Download the script.** Open [pov_demo_retime.py](pov_demo_retime.py) and click the download button (an arrow pointing down) above the code. Save it somewhere easy to find, such as your desktop.
-
-### Fix a demo
-
-1. **Find your demo.** It is a `.dem` file, usually in `Steam\steamapps\common\Team Fortress 2\tf` or the `demos` folder inside it.
-2. **Drag the demo onto `pov_demo_retime.py` and let go.** A black window opens and the repair starts. Most demos take a few seconds.
-3. **Wait for "Done".** The repaired demo appears next to the original, with `_repaired` added to its name. Press Enter to close the window.
-4. **Watch it in TF2.** Make sure the repaired demo is in your `tf` folder, open the console and type `playdemo` followed by its name, for example:
+1. **Download the fixer.** Open [pov_demo_fixer.html on GitHub](pov_demo_fixer.html) and click the download button (an arrow pointing down) above the code.
+2. **Open the file you downloaded.** Double-click it and it opens in your browser.
+3. **Drop your demo onto the page.** Demos are `.dem` files, usually in `Steam\steamapps\common\Team Fortress 2\tf` or the `demos` folder inside it. You can drop several at once.
+4. **Click the Save button.** The repaired copy has `_repaired` added to its name. Move it into your `tf` folder.
+5. **Watch it in TF2.** Open the console and type `playdemo` followed by its name, for example:
 
 ```
 playdemo mydemo_repaired
 ```
 
+We tested the page in current versions of Firefox, Chrome and Edge on Windows. To repair only part of a demo, open "Repair only part of a demo" on the page and enter the start and end ticks.
+
 ### If something goes wrong
 
-- **Dragging does nothing, or the wrong program opens:** right-click the script, choose "Open with", pick Python and set it as the default. Then drag the demo again.
-- **"NumPy is not installed yet":** do step 2 of the setup again.
-- **"py is not recognized":** try `python -m pip install numpy` instead. If that fails too, install Python again.
-- **"already exists":** you have repaired this demo before. Delete or rename the old `_repaired` file first.
-- **"This is a SourceTV demo":** the script only repairs POV demos. See the note near the end.
-- **A black window flashes and disappears:** you may have an old version of the script. Download it again.
+- **The download opens as a page of code:** you opened the file on GitHub, not the copy you downloaded. Open the one in your Downloads folder.
+- **Dropping a demo does nothing:** click the box and choose the file instead. If that fails too, update your browser.
+- **"This is a SourceTV demo":** only POV demos can be repaired. See the note near the end.
+- **"The server clock restarts or jumps":** enter start and end ticks to repair the parts before and after that point separately.
 
-### Advanced: repair only part of a demo
+### Prefer Python?
 
-You can choose the start and end ticks from a command window. Start about 1,000 ticks before the part you want. The copy ends at the end tick.
+[pov_demo_retime.py](pov_demo_retime.py) makes the same repair. It needs Python 3 and NumPy (`py -m pip install numpy`). On Windows you can drag a demo onto it, or run it from a command window:
 
 ```
+py pov_demo_retime.py mydemo.dem
 py pov_demo_retime.py input.dem output.dem 115000 117500
 ```
 
-Add `--raw` to the end to make a trimmed copy with no repair, so you can record a fair before and after.
+The second line repairs only the ticks you choose. Start about 1,000 ticks before the part you want. Add `--raw` to make a trimmed copy with no repair, for a fair before and after.
 
-### Latest update, 29 December 2026: download the script again
+### Latest update, 30 December 2026
 
 This version is better in several ways:
 
-- **Easier to use.** Drag a demo onto the script and it repairs the whole thing. You no longer need tick numbers.
+- **Nothing to install.** The fixer is now a web page. Its result matched the Python script's on all 13 POV demos we tried.
+- **Respawns on time.** In one demo, the last version showed some respawns one update late.
 - **Smoother turning.** Each stored input holds your exact aim, so the script now places your aim by input number. On one demo, the largest sudden change in turning speed fell from 26° to 10° per frame.
 - **Smoother first-person arms.** Inputs now land one per tick 97–100% of the time in the four demos we tested. The last version managed as little as 32%.
 - **Damaged demos.** A corrupt server clock value is ignored. If the clock restarts, the script stops and tells you where, instead of making a broken demo.
 - **Missing movement.** It tells you where nothing was recorded, because movement there is only an estimate.
-- **Faster.** A 38-minute demo took about 5 seconds.
+- **Faster.** A 38-minute demo takes about half a second to repair in the browser.
 
-If you repaired a demo with an older version, run the new script on the original demo, not on the repaired copy.
+If you repaired a demo with an older version, repair the original demo again, not the repaired copy.
 
 ## What changed in our test
 
@@ -130,7 +120,7 @@ Compare the distance moved between frames. We counted a stall when a frame moved
 
 ## Help test this
 
-We would like results from other POV demos, especially ones from different players and servers. Useful details are the script's printed output, a before and after clip, and whether other players look smoother too. We have not measured other players' movement yet.
+We would like results from other POV demos, especially ones from different players and servers. Useful details are the text the fixer shows when it finishes, a before and after clip, and whether other players look smoother too. We have not measured other players' movement yet.
 
 ## A side note on SourceTV demos
 

@@ -9,7 +9,7 @@
       begins at the start of the match, is repaired from START_TICK, and ends at END_TICK.
       --raw trims without repairing, for a before/after comparison.
 
-Updated 29 December 2026. For demo protocol 3, network protocol 24, 66.67 tick."""
+Updated 30 December 2026. For demo protocol 3, network protocol 24, 66.67 tick."""
 import sys,struct,pathlib
 args=[a for a in sys.argv[1:] if a!='--raw'];raw='--raw' in sys.argv
 if len(args)<2 and sys.stdin and sys.stdin.isatty(): # keep the window open if the demo was dropped onto the script
@@ -86,7 +86,7 @@ if not raw:
  # position, a +2 ack = double step), so resample it over ack number on a slowly drifting offset ---
  ack=np.array([struct.unpack_from('<i',out[k],85)[0] for k in P],float)
  if (np.diff(ack)<0).any():sys.exit(f'The command count restarts at about tick {old[np.flatnonzero(np.diff(ack)<0)[0]+1]}. Repair the parts before and after it separately.')
- want=np.maximum.accumulate(new-smooth(new-ack))
+ want=np.round(np.maximum.accumulate(new-smooth(new-ack)),6) # rounded so a respawn exactly on a tick stays on it
  g=np.r_[True,np.diff(ack)>0]
  rate=np.linalg.norm(np.diff(org[g],axis=0),axis=1)/np.diff(ack[g])
  cuts=ack[g][1:][rate>100] # teleports/respawns stay hard cuts
@@ -108,7 +108,7 @@ if not raw:
   exact=(np.diff(num)>0).all() and ok.any() and np.mean(abs(wrap(aim[last[ok]]-info[ok,6:])).max(1)<.01)>.95
  if exact:
   num=num.astype(float);have=num[np.maximum(last,0)]
-  turn=np.maximum.accumulate(new-smooth(new-have))
+  turn=np.round(np.maximum.accumulate(new-smooth(new-have)),6)
   # a slow game makes several inputs in one frame, all with the same aim. Keep one per frame, so a turn
   # is a slope and not a staircase. Only runs as short as the hitches around them count as one frame
   ut=np.array([C[k][1] for k in U]);n=len(U)
