@@ -1,16 +1,10 @@
-# Fixing jitter in TF2 POV demos
+# Fixing jittery or old demos. 2007 to 2023 and more
 
-## [▶ Open the demo fixer](https://kindredtf.github.io/tf2-pov-demo-fix/)
+## [▶ Open the demo fixer](https://thespikedballofdoom.github.io/tf2-pov-demo-fix/)
 
 Click the link above and drop your demo onto the page. There is nothing to install, and your demo is never uploaded.
 
-Want to use it offline? [⬇ Download the fixer](https://github.com/kindredtf/tf2-pov-demo-fix/releases/latest/download/pov_demo_fixer.html) and open the file in your browser. Both links always give you the latest version.
-
-If your POV demo stutters even when you render it at a fixed frame rate, the fault may be inside the demo file. It can be repaired. The free fixer below makes a smooth copy of your demo, and in our test it removed every stall and sudden jump in the camera's horizontal movement.
-
-It repairs the timing of the movement you recorded. It does not blur it or smooth it over. We have recorded four POV demos in TF2 with it so far, so treat it as a strong lead, not a cure for every demo.
-
-The same page also has [this guide, with the clips](https://kindredtf.github.io/tf2-pov-demo-fix/).
+The standalone HTML is the entire codebase; so please feel encouraged to run offline too.
 
 ## Before and after
 
